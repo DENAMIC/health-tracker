@@ -44,9 +44,9 @@ th small{display:block;font-weight:500;color:#63786d;margin-top:3px}
 .daycell{background:#eaf2e3;text-align:center;font-weight:800;border-radius:10px}
 .daycell small{display:block;font-weight:500}
 td input[type=text],td input[type=number],td input[type=time]{width:100%;min-width:0;border:1px solid #d5e0d7;border-radius:8px;padding:7px 5px;background:#fff;color:var(--ink);font:inherit;text-align:center}
-.sleep-fields{display:grid;grid-template-columns:1fr;gap:6px}
-.sleep-fields label{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:5px;font-size:11px;color:var(--muted);font-weight:650}
-.sleep-fields input[type="time"]{width:100%;min-width:0;padding:6px 4px;font-size:14px}
+.sleep-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+.sleep-fields label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;text-align:center;font-size:11px;color:var(--muted);font-weight:650}
+.sleep-fields input[type="time"]{display:block;width:100%;max-width:180px;min-width:0;padding:6px 4px;font-size:14px;text-align:center}
 .sleep-result{font-weight:750;color:#315d48;background:#e8f2e8;border-radius:7px;padding:5px;margin-top:6px}
 td input:focus,.goal-lines input:focus{outline:2px solid #8bb99e;outline-offset:1px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
@@ -369,7 +369,7 @@ function dayRow(i){
 daysEl.innerHTML=names.map((_,i)=>dayRow(i)+`<tr class="motivation-row"><td colspan="8"><div class="motivation" id="motivation${i+1}" aria-live="polite"></div></td></tr><tr class="validation-row"><td colspan="8"><div class="validation-message" id="validation${i+1}"></div></td></tr>`).join('');
 const STORAGE='zozh-seven-day-challenge-v1';
 function timeToMinutes(value){
- if(!value || !/^\\d{2}:\\d{2}$/.test(value))return null;
+ if(!value || !/^\d{2}:\d{2}$/.test(value))return null;
  const [h,m]=value.split(':').map(Number);
  return h<=23&&m<=59?h*60+m:null;
 }
