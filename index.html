@@ -43,10 +43,27 @@ th small{display:block;font-weight:500;color:#63786d;margin-top:3px}
 .activity{background:var(--peach)}.water{background:var(--blue)}.food{background:var(--yellow)}.mood{background:var(--lav)}
 .daycell{background:#eaf2e3;text-align:center;font-weight:800;border-radius:10px}
 .daycell small{display:block;font-weight:500}
-td input[type=text],td input[type=number],td input[type=time]{width:100%;min-width:0;border:1px solid #d5e0d7;border-radius:8px;padding:7px 5px;background:#fff;color:var(--ink);font:inherit;text-align:center}
+td input[type=text],td input[type=number],td input[type=time]{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  height:46px;
+  min-height:46px;
+  box-sizing:border-box;
+  border:1px solid #d5e0d7;
+  border-radius:8px;
+  padding:0 8px;
+  background:#fff;
+  color:var(--ink);
+  font:inherit;
+  line-height:normal;
+  text-align:center;
+}
 .sleep-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
 .sleep-fields label{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;text-align:center;font-size:11px;color:var(--muted);font-weight:650}
-.sleep-fields input[type="time"]{display:block;width:100%;max-width:180px;min-width:0;padding:6px 4px;font-size:14px;text-align:center}
+.sleep-fields input[type="time"]{display:flex;align-items:center;justify-content:center;width:100%;max-width:180px;min-width:0;height:46px;min-height:46px;padding:0 4px;font-size:14px;text-align:center}
 .sleep-result{font-weight:750;color:#315d48;background:#e8f2e8;border-radius:7px;padding:5px;margin-top:6px}
 td input:focus,.goal-lines input:focus{outline:2px solid #8bb99e;outline-offset:1px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
@@ -119,7 +136,7 @@ td.invalid-cell{background:#fff0ed!important;box-shadow:inset 0 0 0 2px #d96a5e}
  .toolbar,.note,.validation-banner,.validation-row{display:none!important}.hero{margin-bottom:8px}.goalbox{padding:10px}
  table{min-width:0;font-size:10px}th,td{padding:5px 3px}th{height:60px;font-size:10px}
  .bottom{gap:7px;margin-top:8px}.panel{padding:8px}.panel h2{font-size:13px}
- td input[type=text],td input[type=number],td input[type=time]{padding:4px 2px;font-size:10px}
+ td input[type=text],td input[type=number],td input[type=time]{height:30px;min-height:30px;padding:0 2px;font-size:10px}
  .waterchecks{gap:2px}.glass{width:14px;height:17px}.moods label{font-size:16px}.food-groups{gap:3px;font-size:8px}.food-group{padding:3px}.food-group strong{font-size:8px}.food-grid{gap:2px}.food-grid input{width:10px;height:10px;flex-basis:10px}
  @page{size:A4 landscape;margin:7mm}
 }
@@ -191,8 +208,8 @@ td.invalid-cell{background:#fff0ed!important;box-shadow:inset 0 0 0 2px #d96a5e}
     justify-content:center;
     width:100%;
     max-width:180px;
-    height:58px;
-    min-height:58px;
+    height:54px;
+    min-height:54px;
     box-sizing:border-box;
     font-size:16px;
     line-height:normal;
@@ -223,13 +240,19 @@ td.invalid-cell{background:#fff0ed!important;box-shadow:inset 0 0 0 2px #d96a5e}
   .daycell { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; }
   .daycell small { display: inline; }
   .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
-  td input[type=text], td input[type=number], td input[type=time] { min-height: 42px; padding: 8px 5px; font-size: 16px; }
+  td input[type=text], td input[type=number], td input[type=time] {
+     height:54px;
+     min-height:54px;
+     padding:0 8px;
+     font-size:16px;
+     line-height:normal;
+   }
    /* Шаги: поле на уровне полей времени в блоке «Сон» и той же высоты. */
    tbody#days tr[data-day] > td.steps input[data-field="steps"] {
      display: block;
      width: 100%;
-     height: 58px;
-     min-height: 58px;
+     height: 54px;
+     min-height: 54px;
      margin-top: 25px;
      box-sizing: border-box;
      font-size: 16px;
@@ -477,6 +500,12 @@ function restore(){
  updateSummary();
 }
 let validationActivated=false;
+function hasPhysicalActivity(value){
+ const normalized=String(value??'').trim().toLocaleLowerCase('ru-RU').replace(/\\s+/g,' ');
+ if(!normalized)return false;
+ const noActivityValues=new Set(['нет','-','0','не занимался','без активности']);
+ return !noActivityValues.has(normalized);
+}
 function validateDay(tr,showMessage=true){
  const get=f=>tr.querySelector(`[data-field="${f}"]`);
  const errors=[];
@@ -507,7 +536,6 @@ function validateDay(tr,showMessage=true){
  if(wh!==''&&(!Number.isInteger(Number(wh))||Number(wh)<0))markCell('walkH','Часы: целое число от 0.');
  if(wm!==''&&(!Number.isInteger(Number(wm))||Number(wm)<0||Number(wm)>59))markCell('walkM','Минуты: целое число от 0 до 59.');
 
- if(!get('activity').value.trim())markCell('activity','Укажи активность или напиши «Отдых».');
  if(tr.querySelectorAll('[data-field="water"]:checked').length===0)markCell('water','Отметь выпитую воду. Если не пил(а), оставь день незавершённым.');
  const foodFields=['veg','fruit','protein','slowCarbs','goodFats','sweets','sweetDrinks','fastFood','processed'];
  if(!foodFields.some(f=>get(f).checked))markCell('veg','Отметь хотя бы одну категорию питания.');
@@ -522,7 +550,6 @@ function validateDay(tr,showMessage=true){
  if(wh===''&&wm==='')messages.push('время прогулки');
  if(wh!==''&&(!Number.isInteger(Number(wh))||Number(wh)<0))messages.push('часы прогулки');
  if(wm!==''&&(!Number.isInteger(Number(wm))||Number(wm)<0||Number(wm)>59))messages.push('минуты прогулки');
- if(!get('activity').value.trim())messages.push('физическая активность');
  if(tr.querySelectorAll('[data-field="water"]:checked').length===0)messages.push('вода');
  if(!foodFields.some(f=>get(f).checked))messages.push('питание');
  if(!tr.querySelector('[data-field="mood"]:checked'))messages.push('настроение');
@@ -565,7 +592,7 @@ function updateSummary(){
  document.getElementById('avgSteps').textContent=fmt(avg(d.map(x=>x.steps)));
  const walk=d.reduce((s,x)=>s+x.walkHours*60+x.walkMinutes,0);
  document.getElementById('totalWalk').textContent=walk?`${Math.floor(walk/60)} ч ${walk%60} мин`:'—';
- document.getElementById('activeDays').textContent=d.filter(x=>x.activity).length+' / 7';
+ document.getElementById('activeDays').textContent=d.filter(x=>hasPhysicalActivity(x.activity)).length+' / 7';
  document.getElementById('avgWater').textContent=fmt(avg(d.map(x=>x.waterGlasses)))+(d.some(x=>x.waterGlasses>0)?' стак.':'');
  const healthyKeys=['veg','fruit','protein','slowCarbs','goodFats'];
  const lessHealthyKeys=['sweets','sweetDrinks','fastFood','processed'];
@@ -662,9 +689,9 @@ function downloadResult(format='html'){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const healthy=['veg','fruit','protein','slowCarbs','goodFats'],less=['sweets','sweetDrinks','fastFood','processed'];
  const sleep=avg(days.map(x=>x.sleepHours)),steps=avg(days.map(x=>x.steps)),water=avg(days.map(x=>x.waterGlasses));
- const walk=days.reduce((s,x)=>s+(x.walkHours||0)*60+(x.walkMinutes||0),0),active=days.filter(x=>x.activity).length;
+ const walk=days.reduce((s,x)=>s+(x.walkHours||0)*60+(x.walkMinutes||0),0),active=days.filter(x=>hasPhysicalActivity(x.activity)).length;
  const healthyAvg=days.reduce((s,x)=>s+healthy.filter(k=>x[k]).length,0)/7,lessDays=days.filter(x=>less.some(k=>x[k])).length;
- const complete=days.filter(x=>!!x.bedtime&&!!x.wake&&x.sleepHours!==null&&x.steps!==null&&x.walkRecorded&&!!x.activity&&x.waterGlasses>0&&[...healthy,...less].some(k=>x[k])&&!!x.mood).length;
+ const complete=days.filter(x=>!!x.bedtime&&!!x.wake&&x.sleepHours!==null&&x.steps!==null&&x.walkRecorded&&x.waterGlasses>0&&[...healthy,...less].some(k=>x[k])&&!!x.mood).length;
  const moods={great:'😄',okay:'😐',low:'🙁'};
  const metric=(icon,label,value,unit)=>`<article class="metric"><div class="ico">${icon}</div><div class="val">${value}</div><div class="label">${label}${unit?' · '+unit:''}</div></article>`;
  const chart=(key,title,unit,max)=>`<article class="panel"><h3>${title}</h3><div class="bars">${days.map(d=>{const v=key(d),h=v===null?0:Math.max(2,Math.min(100,v/max*100));return `<div class="barcol"><small>${v===null?'—':fmt(v,0)}</small><div class="track"><i style="height:${h}%"></i></div><small>${d.weekday}</small></div>`}).join('')}</div><p class="muted">${unit}</p></article>`;
