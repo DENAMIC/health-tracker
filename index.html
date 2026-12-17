@@ -168,6 +168,20 @@ td.invalid-cell{background:#fff0ed!important;box-shadow:inset 0 0 0 2px #d96a5e}
   }
   tbody#days tr[data-day] > td:nth-child(1) { grid-column: 1 / -1; padding: 9px 11px; background: #f3f7ef; border-right: 0; }
   tbody#days tr[data-day] > td:nth-child(1)::before { content: none; }
+
+  /* На мобильных поле сна занимает всю ширину карточки, чтобы время
+     полностью помещалось в нативном контроле браузера. */
+  tbody#days tr[data-day] > td.sleep { grid-column: 1 / -1; border-right: 0; }
+  tbody#days tr[data-day] > td.sleep .pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  tbody#days tr[data-day] > td.sleep input[type="time"] {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 3px;
+    font-size: 16px;
+  }
   tbody#days tr[data-day] > td:nth-child(2)::before { content: "🛏️ Сон"; }
   tbody#days tr[data-day] > td:nth-child(3)::before { content: "👣 Шаги"; }
   tbody#days tr[data-day] > td:nth-child(4)::before { content: "🌳 Прогулка"; }
