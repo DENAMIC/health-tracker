@@ -44,9 +44,10 @@ th small{display:block;font-weight:500;color:#63786d;margin-top:3px}
 .daycell{background:#eaf2e3;text-align:center;font-weight:800;border-radius:10px}
 .daycell small{display:block;font-weight:500}
 td input[type=text],td input[type=number],td input[type=time]{width:100%;min-width:0;border:1px solid #d5e0d7;border-radius:8px;padding:7px 5px;background:#fff;color:var(--ink);font:inherit;text-align:center}
-/* Поле времени на десктопе: браузеру нужно больше места для формата ЧЧ:ММ и иконки. */
-.sleep .pair{grid-template-columns:minmax(108px,1.15fr) minmax(68px,.85fr);gap:3px}
-.sleep input[type="time"]{min-width:108px;padding-left:2px;padding-right:2px}
+.sleep-fields{display:grid;grid-template-columns:1fr;gap:6px}
+.sleep-fields label{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:5px;font-size:11px;color:var(--muted);font-weight:650}
+.sleep-fields input[type="time"]{width:100%;min-width:0;padding:6px 4px;font-size:14px}
+.sleep-result{font-weight:750;color:#315d48;background:#e8f2e8;border-radius:7px;padding:5px;margin-top:6px}
 td input:focus,.goal-lines input:focus{outline:2px solid #8bb99e;outline-offset:1px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .unit{font-size:10px;color:var(--muted);text-align:center;margin-top:3px}
@@ -182,6 +183,10 @@ td.invalid-cell{background:#fff0ed!important;box-shadow:inset 0 0 0 2px #d96a5e}
   tbody#days tr[data-day] > td:nth-child(8) { grid-column: 1 / -1; border-right: 0; border-bottom: 0; }
   tbody#days tr[data-day] > td:nth-child(8)::before { content: "😊 Настроение"; }
 
+  .sleep-fields{grid-template-columns:1fr 1fr;gap:8px}
+  .sleep-fields label{grid-template-columns:1fr;gap:4px;font-size:12px}
+  .sleep-fields input[type="time"]{min-height:42px;font-size:16px;padding:8px 4px}
+  .sleep-result{font-size:13px}
   .daycell { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; }
   .daycell small { display: inline; }
   .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
@@ -261,11 +266,11 @@ td.invalid-cell{background:#fff0ed!important;box-shadow:inset 0 0 0 2px #d96a5e}
   <div class="table-wrap">
   <table>
     <colgroup>
-      <col style="width:7%"><col style="width:15%"><col style="width:9%"><col style="width:9%"><col style="width:12%"><col style="width:8%"><col style="width:29%"><col style="width:11%">
+      <col style="width:7%"><col style="width:16%"><col style="width:9%"><col style="width:9%"><col style="width:12%"><col style="width:8%"><col style="width:28%"><col style="width:11%">
     </colgroup>
     <thead><tr>
       <th class="dayhead">День</th>
-      <th class="sleep">🛏️ Сон<small>Подъём / продолжительность</small></th>
+      <th class="sleep">🛏️ Сон<small>Отбой / подъём / длительность</small></th>
       <th class="steps">👣 Шаги<small>Количество за день</small></th>
       <th class="walk">🌳 Прогулка<small>Часы и минуты</small></th>
       <th class="activity">🏋️ Активность<small>Что делал(а) и сколько</small></th>
@@ -326,7 +331,13 @@ function dayRow(i){
  const n=i+1;
  return `<tr data-day="${n}">
  <td><div class="daycell">${names[i]}<small>День ${n}</small></div></td>
- <td class="sleep"><div class="pair"><input type="time" data-field="wake" aria-label="Время подъёма, день ${n}"><input type="number" min="0" max="24" step=".25" placeholder="ч сна" data-field="sleep" aria-label="Часы сна, день ${n}"></div><div class="unit">время подъёма · часов сна</div></td>
+ <td class="sleep">
+  <div class="sleep-fields">
+   <label>Отбой <input type="time" data-field="bedtime" aria-label="Время отбоя, день ${n}"></label>
+   <label>Подъём <input type="time" data-field="wake" aria-label="Время подъёма, день ${n}"></label>
+  </div>
+  <div class="unit sleep-result" data-sleep-result>Сон: —</div>
+ </td>
  <td class="steps"><input type="number" min="0" step="1" placeholder="шаги" data-field="steps" aria-label="Шаги, день ${n}"></td>
  <td class="walk"><div class="pair"><input type="number" min="0" placeholder="ч" data-field="walkH" aria-label="Часы прогулки, день ${n}"><input type="number" min="0" max="59" placeholder="мин" data-field="walkM" aria-label="Минуты прогулки, день ${n}"></div></td>
  <td class="activity"><input type="text" placeholder="Вид и длительность" data-field="activity" aria-label="Активность, день ${n}"></td>
@@ -357,13 +368,37 @@ function dayRow(i){
 }
 daysEl.innerHTML=names.map((_,i)=>dayRow(i)+`<tr class="motivation-row"><td colspan="8"><div class="motivation" id="motivation${i+1}" aria-live="polite"></div></td></tr><tr class="validation-row"><td colspan="8"><div class="validation-message" id="validation${i+1}"></div></td></tr>`).join('');
 const STORAGE='zozh-seven-day-challenge-v1';
+function timeToMinutes(value){
+ if(!value || !/^\\d{2}:\\d{2}$/.test(value))return null;
+ const [h,m]=value.split(':').map(Number);
+ return h<=23&&m<=59?h*60+m:null;
+}
+function calculateSleepHours(bedtime,wake){
+ const start=timeToMinutes(bedtime),end=timeToMinutes(wake);
+ if(start===null||end===null)return null;
+ const minutes=(end-start+1440)%1440;
+ if(minutes===0)return null;
+ // Округление до десятых по математическим правилам: 8 ч 35 мин -> 8,6 ч.
+ return Math.round(minutes/6)/10;
+}
+function formatSleepHours(value){
+ return value===null?'—':value.toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+' ч';
+}
+function updateSleepDisplay(tr){
+ const bedtime=tr.querySelector('[data-field="bedtime"]').value;
+ const wake=tr.querySelector('[data-field="wake"]').value;
+ const hours=calculateSleepHours(bedtime,wake);
+ const result=tr.querySelector('[data-sleep-result]');
+ if(result)result.textContent='Сон: '+formatSleepHours(hours);
+}
 function collect(){
  return [...document.querySelectorAll('tbody tr[data-day]')].map((tr,i)=>{
   const get=f=>tr.querySelector(`[data-field="${f}"]`);
   const water=[...tr.querySelectorAll('[data-field="water"]:checked')].length;
   const foodFields=['veg','fruit','protein','slowCarbs','goodFats','sweets','sweetDrinks','fastFood','processed'];
   const food=Object.fromEntries(foodFields.map(f=>[f,get(f).checked]));
-  return {day:i+1,weekday:names[i],wake:get('wake').value,sleepHours:num(get('sleep').value),steps:num(get('steps').value),walkHours:num(get('walkH').value),walkMinutes:num(get('walkM').value),walkRecorded:get('walkH').value!==''||get('walkM').value!=='',activity:get('activity').value.trim(),waterGlasses:water,...food,mood:tr.querySelector('[data-field="mood"]:checked')?.value||''};
+  const bedtime=get('bedtime').value,wake=get('wake').value;
+  return {day:i+1,weekday:names[i],bedtime,wake,sleepHours:calculateSleepHours(bedtime,wake),steps:num(get('steps').value),walkHours:num(get('walkH').value),walkMinutes:num(get('walkM').value),walkRecorded:get('walkH').value!==''||get('walkM').value!=='',activity:get('activity').value.trim(),waterGlasses:water,...food,mood:tr.querySelector('[data-field="mood"]:checked')?.value||''};
  });
 }
 function num(v){return v===''?null:Number(v)}
@@ -379,7 +414,18 @@ function restore(){
    document.getElementById('personAge').value=saved.participant.age??'';
   }
   saved.days?.forEach((d,i)=>{const tr=document.querySelectorAll('tbody tr[data-day]')[i];if(!tr)return;
-   for(const [f,v] of Object.entries({wake:d.wake,sleep:d.sleepHours,steps:d.steps,walkH:d.walkHours,walkM:d.walkMinutes,activity:d.activity,veg:d.veg,fruit:d.fruit,protein:d.protein,slowCarbs:d.slowCarbs,goodFats:d.goodFats,sweets:d.sweets,sweetDrinks:d.sweetDrinks,fastFood:d.fastFood,processed:d.processed})){const el=tr.querySelector(`[data-field="${f}"]`);if(el&&v!==null&&v!==undefined)el.type==='checkbox'?el.checked=!!v:el.value=v}
+   let restoredBedtime=d.bedtime||'';
+   // Перенос старых сохранённых данных: вычисляем примерное время отбоя
+   // из прежней продолжительности сна и времени подъёма.
+   if(!restoredBedtime && d.wake && Number.isFinite(Number(d.sleepHours)) && d.sleepHours>0){
+    const wakeMinutes=timeToMinutes(d.wake);
+    if(wakeMinutes!==null){
+     const bedtimeMinutes=(wakeMinutes-Math.round(d.sleepHours*60)+1440)%1440;
+     restoredBedtime=String(Math.floor(bedtimeMinutes/60)).padStart(2,'0')+':'+String(bedtimeMinutes%60).padStart(2,'0');
+    }
+   }
+   for(const [f,v] of Object.entries({bedtime:restoredBedtime,wake:d.wake,steps:d.steps,walkH:d.walkHours,walkM:d.walkMinutes,activity:d.activity,veg:d.veg,fruit:d.fruit,protein:d.protein,slowCarbs:d.slowCarbs,goodFats:d.goodFats,sweets:d.sweets,sweetDrinks:d.sweetDrinks,fastFood:d.fastFood,processed:d.processed})){const el=tr.querySelector(`[data-field="${f}"]`);if(el&&v!==null&&v!==undefined)el.type==='checkbox'?el.checked=!!v:el.value=v}
+   updateSleepDisplay(tr);
    tr.querySelectorAll('[data-field="water"]').forEach((el,j)=>el.checked=j<d.waterGlasses);
    const mood=tr.querySelector(`[data-field="mood"][value="${d.mood}"]`);if(mood)mood.checked=true;
   });
@@ -400,10 +446,15 @@ function validateDay(tr,showMessage=true){
  };
  tr.querySelectorAll('td').forEach(td=>td.classList.remove('invalid-cell'));
  tr.querySelectorAll('.invalid-input').forEach(el=>el.classList.remove('invalid-input'));
+ const bedtime=get('bedtime').value;
  const wake=get('wake').value;
- const sleep=get('sleep').value;
+ const sleepHours=calculateSleepHours(bedtime,wake);
+ if(!bedtime)markCell('bedtime','Укажи время отбоя.');
  if(!wake)markCell('wake','Укажи время подъёма.');
- if(sleep===''||!Number.isFinite(Number(sleep))||Number(sleep)<=0||Number(sleep)>24)markCell('sleep','Сон: укажи число от 0 до 24 часов (больше 0).');
+ if(bedtime&&wake&&sleepHours===null){
+  markCell('bedtime','Время отбоя и подъёма не должны совпадать.');
+  markCell('wake','Время отбоя и подъёма не должны совпадать.');
+ }
 
  const steps=get('steps').value;
  if(steps===''||!Number.isInteger(Number(steps))||Number(steps)<0)markCell('steps','Шаги: нужно целое число от 0 и выше.');
@@ -421,8 +472,9 @@ function validateDay(tr,showMessage=true){
 
  // Build a concise list of missing/incorrect fields from highlighted cells.
  const messages=[];
+ if(!bedtime)messages.push('время отбоя');
  if(!wake)messages.push('время подъёма');
- if(sleep===''||!Number.isFinite(Number(sleep))||Number(sleep)<=0||Number(sleep)>24)messages.push('продолжительность сна');
+ if(bedtime&&wake&&sleepHours===null)messages.push('время отбоя и подъёма должны отличаться');
  if(steps===''||!Number.isInteger(Number(steps))||Number(steps)<0)messages.push('шаги');
  if(wh===''&&wm==='')messages.push('время прогулки');
  if(wh!==''&&(!Number.isInteger(Number(wh))||Number(wh)<0))messages.push('часы прогулки');
@@ -480,7 +532,7 @@ function updateSummary(){
  const completion=d.map(x=>{
   // A day is complete when every tracker category has at least one entry.
   return [
-   !!x.wake && x.sleepHours!==null,
+   !!x.bedtime && !!x.wake && x.sleepHours!==null,
    x.steps!==null,
    x.walkRecorded || (x.walkHours!==null && x.walkHours!==undefined) || (x.walkMinutes!==null && x.walkMinutes!==undefined),
    !!x.activity,
@@ -509,15 +561,15 @@ function updateSummary(){
    box.innerHTML='<strong>🎉 День '+(i+1)+' заполнен!</strong> '+cheers[i];
    box.classList.add('visible');
   }else{
-   const entered=!!x.wake||x.sleepHours!==null||x.steps!==null||x.walkRecorded||(x.walkHours!==null&&x.walkHours!==undefined)||(x.walkMinutes!==null&&x.walkMinutes!==undefined)||!!x.activity||x.waterGlasses>0||['veg','fruit','protein','slowCarbs','goodFats','sweets','sweetDrinks','fastFood','processed'].some(k=>x[k])||!!x.mood;
+   const entered=!!x.bedtime||!!x.wake||x.sleepHours!==null||x.steps!==null||x.walkRecorded||(x.walkHours!==null&&x.walkHours!==undefined)||(x.walkMinutes!==null&&x.walkMinutes!==undefined)||!!x.activity||x.waterGlasses>0||['veg','fruit','protein','slowCarbs','goodFats','sweets','sweetDrinks','fastFood','processed'].some(k=>x[k])||!!x.mood;
    box.innerHTML=entered?'📝 Заполни оставшиеся блоки, включая отметки по питанию — и здесь появится твоё мотивационное сообщение.':'';
    box.classList.toggle('visible',entered);
   }
  });
  if(document.getElementById('trends').classList.contains('open')) renderCharts(d);
 }
-document.addEventListener('input',e=>{if(e.target.matches('input')){save();const tr=e.target.closest('tr[data-day]');if(tr)clearValidationForDay(tr)}});
-document.addEventListener('change',e=>{if(e.target.matches('input')){save();const tr=e.target.closest('tr[data-day]');if(tr)clearValidationForDay(tr)}});
+document.addEventListener('input',e=>{if(e.target.matches('input')){const tr=e.target.closest('tr[data-day]');if(tr&&['bedtime','wake'].includes(e.target.dataset.field))updateSleepDisplay(tr);save();if(tr)clearValidationForDay(tr)}});
+document.addEventListener('change',e=>{if(e.target.matches('input')){const tr=e.target.closest('tr[data-day]');if(tr&&['bedtime','wake'].includes(e.target.dataset.field))updateSleepDisplay(tr);save();if(tr)clearValidationForDay(tr)}});
 function toggleTrends(force){
  const el=document.getElementById('trends');
  const open=typeof force==='boolean'?force:!el.classList.contains('open');
@@ -551,8 +603,8 @@ function drawLineChart(id,values,unit,fixedMax){
 function exportData(type){
  if(validateAll(false)>0){const b=document.getElementById('validationBanner');b.className='validation-banner show error';b.textContent='Перед выгрузкой проверь заполнение: есть пустые или некорректные поля.';b.scrollIntoView({behavior:'smooth',block:'nearest'});return;}
  const days=collect(),p=participantData();
- const headers=['Имя','Фамилия','Возраст','День','День недели','Время подъёма','Сон, часы','Шаги','Прогулка, часы','Прогулка, минуты','Физическая активность','Вода, стаканы','Овощи и зелень','Фрукты и ягоды','Белок','Медленные углеводы','Полезные жиры','Сладости и выпечка','Сладкие напитки','Фастфуд','Колбасы и снеки','Настроение'];
- const rows=days.map(x=>[p.firstName,p.lastName,p.age??'',x.day,x.weekday,x.wake,x.sleepHours??'',x.steps??'',x.walkHours,x.walkMinutes,x.activity,x.waterGlasses,x.veg?'Да':'Нет',x.fruit?'Да':'Нет',x.protein?'Да':'Нет',x.slowCarbs?'Да':'Нет',x.goodFats?'Да':'Нет',x.sweets?'Да':'Нет',x.sweetDrinks?'Да':'Нет',x.fastFood?'Да':'Нет',x.processed?'Да':'Нет',x.mood]);
+ const headers=['Имя','Фамилия','Возраст','День','День недели','Время отбоя','Время подъёма','Сон, часы','Шаги','Прогулка, часы','Прогулка, минуты','Физическая активность','Вода, стаканы','Овощи и зелень','Фрукты и ягоды','Белок','Медленные углеводы','Полезные жиры','Сладости и выпечка','Сладкие напитки','Фастфуд','Колбасы и снеки','Настроение'];
+ const rows=days.map(x=>[p.firstName,p.lastName,p.age??'',x.day,x.weekday,x.bedtime,x.wake,x.sleepHours??'',x.steps??'',x.walkHours,x.walkMinutes,x.activity,x.waterGlasses,x.veg?'Да':'Нет',x.fruit?'Да':'Нет',x.protein?'Да':'Нет',x.slowCarbs?'Да':'Нет',x.goodFats?'Да':'Нет',x.sweets?'Да':'Нет',x.sweetDrinks?'Да':'Нет',x.fastFood?'Да':'Нет',x.processed?'Да':'Нет',x.mood]);
  const blob=new Blob(['\uFEFF'+[headers,...rows].map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
  downloadBlob(blob,'zozh-7-days-data.csv');
 }
@@ -569,14 +621,14 @@ function downloadResult(format='html'){
  const sleep=avg(days.map(x=>x.sleepHours)),steps=avg(days.map(x=>x.steps)),water=avg(days.map(x=>x.waterGlasses));
  const walk=days.reduce((s,x)=>s+(x.walkHours||0)*60+(x.walkMinutes||0),0),active=days.filter(x=>x.activity).length;
  const healthyAvg=days.reduce((s,x)=>s+healthy.filter(k=>x[k]).length,0)/7,lessDays=days.filter(x=>less.some(k=>x[k])).length;
- const complete=days.filter(x=>!!x.wake&&x.sleepHours!==null&&x.steps!==null&&x.walkRecorded&&!!x.activity&&x.waterGlasses>0&&[...healthy,...less].some(k=>x[k])&&!!x.mood).length;
+ const complete=days.filter(x=>!!x.bedtime&&!!x.wake&&x.sleepHours!==null&&x.steps!==null&&x.walkRecorded&&!!x.activity&&x.waterGlasses>0&&[...healthy,...less].some(k=>x[k])&&!!x.mood).length;
  const moods={great:'😄',okay:'😐',low:'🙁'};
  const metric=(icon,label,value,unit)=>`<article class="metric"><div class="ico">${icon}</div><div class="val">${value}</div><div class="label">${label}${unit?' · '+unit:''}</div></article>`;
  const chart=(key,title,unit,max)=>`<article class="panel"><h3>${title}</h3><div class="bars">${days.map(d=>{const v=key(d),h=v===null?0:Math.max(2,Math.min(100,v/max*100));return `<div class="barcol"><small>${v===null?'—':fmt(v,0)}</small><div class="track"><i style="height:${h}%"></i></div><small>${d.weekday}</small></div>`}).join('')}</div><p class="muted">${unit}</p></article>`;
  const foodNames=[['veg','Овощи и зелень','🥦'],['fruit','Фрукты и ягоды','🍎'],['protein','Белок','🥚'],['slowCarbs','Медленные углеводы','🌾'],['goodFats','Полезные жиры','🥑']];
  const lessNames=[['sweets','Сладости / выпечка','🍬'],['sweetDrinks','Сладкие напитки','🥤'],['fastFood','Фастфуд','🍔'],['processed','Колбасы / снеки','🥓']];
  const foodRows=(list,warm=false)=>list.map(([k,n,e])=>{const c=days.filter(d=>d[k]).length;return `<div class="foodrow"><span>${e} ${n}</span><b>${c}/7</b><div class="foodtrack ${warm?'warm':''}"><i style="width:${c/7*100}%"></i></div></div>`}).join('');
- const dayCards=days.map(d=>`<article class="day"><header><b>${d.weekday} · День ${d.day}</b><span>${moods[d.mood]||'—'}</span></header><div class="chips"><span>🛏️ ${esc(d.sleepHours)} ч сна</span><span>👣 ${fmt(d.steps,0)} шагов</span><span>🌳 ${(d.walkHours||0)} ч ${(d.walkMinutes||0)} мин</span><span>💧 ${d.waterGlasses}/8</span></div><p>${esc(d.activity)}</p></article>`).join('');
+ const dayCards=days.map(d=>`<article class="day"><header><b>${d.weekday} · День ${d.day}</b><span>${moods[d.mood]||'—'}</span></header><div class="chips"><span>🛏️ ${esc(d.bedtime||"—")} → ${esc(d.wake||"—")} · ${esc(d.sleepHours===null?"—":d.sleepHours.toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1}))} ч сна</span><span>👣 ${fmt(d.steps,0)} шагов</span><span>🌳 ${(d.walkHours||0)} ч ${(d.walkMinutes||0)} мин</span><span>💧 ${d.waterGlasses}/8</span></div><p>${esc(d.activity)}</p></article>`).join('');
  const report=`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Итоги челленджа ЗОЖ</title><style>
  *{box-sizing:border-box}body{margin:0;background:#edf2ed;color:#19382e;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:1050px;margin:24px auto;padding:24px}.hero{background:linear-gradient(130deg,#204d3b,#548766);color:white;padding:28px;border-radius:22px}.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.8}.hero h1{font-size:42px;line-height:1.05;margin:8px 0}.muted{color:#718078;font-size:12px}.goal{display:inline-block;background:#ffffff22;border:1px solid #ffffff55;border-radius:20px;padding:5px 10px;margin:10px 5px 0 0;font-size:12px}.section{margin-top:22px}.section h2{font-size:20px;margin:0 0 12px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric,.panel,.day{background:#fff;border:1px solid #dce7df;border-radius:15px;padding:15px}.ico{font-size:22px}.val{font-size:25px;font-weight:800;margin:3px 0}.label{font-size:12px;color:#718078}.charts,.foodlayout{display:grid;grid-template-columns:1fr 1fr;gap:10px}.panel h3{margin:0 0 10px;font-size:15px}.bars{height:150px;display:flex;align-items:stretch;gap:8px;border-bottom:1px solid #dce7df}.barcol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.barcol small{font-size:10px;color:#718078}.track{height:110px;width:min(28px,80%);background:#eff4ef;border-radius:6px 6px 0 0;display:flex;align-items:flex-end;overflow:hidden}.track i{display:block;width:100%;background:linear-gradient(#82b48b,#397657);border-radius:5px 5px 0 0}.foodrow{display:grid;grid-template-columns:1fr auto;gap:6px;margin:12px 0;font-size:13px}.foodtrack{grid-column:1/-1;background:#edf3ed;height:7px;border-radius:8px;overflow:hidden}.foodtrack i{display:block;height:100%;background:#4f9164}.foodtrack.warm i{background:#d99b68}.days{display:grid;grid-template-columns:1fr 1fr;gap:10px}.day header{display:flex;justify-content:space-between}.day header span{font-size:22px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chips span{background:#f1f6f1;border-radius:18px;padding:5px 8px;font-size:11px}.day p{font-size:12px;color:#718078;margin:5px 0}.footer{text-align:center;color:#718078;font-size:11px;margin:22px 0}@media(max-width:680px){.wrap{padding:12px;margin:0}.metrics{grid-template-columns:1fr 1fr}.charts,.foodlayout,.days{grid-template-columns:1fr}.hero h1{font-size:32px}}@media print{body{background:white}.wrap{margin:0;padding:8mm}.hero,.metric,.panel,.day{break-inside:avoid}}
  
