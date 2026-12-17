@@ -224,6 +224,16 @@ td.invalid-cell{background:#fff0ed!important;box-shadow:inset 0 0 0 2px #d96a5e}
   .daycell small { display: inline; }
   .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
   td input[type=text], td input[type=number], td input[type=time] { min-height: 42px; padding: 8px 5px; font-size: 16px; }
+   /* Шаги: поле на уровне полей времени в блоке «Сон» и той же высоты. */
+   tbody#days tr[data-day] > td.steps input[data-field="steps"] {
+     display: block;
+     width: 100%;
+     height: 58px;
+     min-height: 58px;
+     margin-top: 25px;
+     box-sizing: border-box;
+     font-size: 16px;
+   }
   .activity input { text-align: left !important; }
   .waterchecks { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 7px; justify-items: center; }
   .glass { width: 27px; height: 32px; border-width: 2px; }
