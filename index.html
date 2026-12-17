@@ -44,6 +44,9 @@ th small{display:block;font-weight:500;color:#63786d;margin-top:3px}
 .daycell{background:#eaf2e3;text-align:center;font-weight:800;border-radius:10px}
 .daycell small{display:block;font-weight:500}
 td input[type=text],td input[type=number],td input[type=time]{width:100%;min-width:0;border:1px solid #d5e0d7;border-radius:8px;padding:7px 5px;background:#fff;color:var(--ink);font:inherit;text-align:center}
+/* Поле времени на десктопе: браузеру нужно больше места для формата ЧЧ:ММ и иконки. */
+.sleep .pair{grid-template-columns:minmax(108px,1.15fr) minmax(68px,.85fr);gap:3px}
+.sleep input[type="time"]{min-width:108px;padding-left:2px;padding-right:2px}
 td input:focus,.goal-lines input:focus{outline:2px solid #8bb99e;outline-offset:1px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .unit{font-size:10px;color:var(--muted);text-align:center;margin-top:3px}
@@ -168,20 +171,6 @@ td.invalid-cell{background:#fff0ed!important;box-shadow:inset 0 0 0 2px #d96a5e}
   }
   tbody#days tr[data-day] > td:nth-child(1) { grid-column: 1 / -1; padding: 9px 11px; background: #f3f7ef; border-right: 0; }
   tbody#days tr[data-day] > td:nth-child(1)::before { content: none; }
-
-  /* На мобильных поле сна занимает всю ширину карточки, чтобы время
-     полностью помещалось в нативном контроле браузера. */
-  tbody#days tr[data-day] > td.sleep { grid-column: 1 / -1; border-right: 0; }
-  tbody#days tr[data-day] > td.sleep .pair {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
-  }
-  tbody#days tr[data-day] > td.sleep input[type="time"] {
-    width: 100%;
-    min-width: 0;
-    padding: 8px 3px;
-    font-size: 16px;
-  }
   tbody#days tr[data-day] > td:nth-child(2)::before { content: "🛏️ Сон"; }
   tbody#days tr[data-day] > td:nth-child(3)::before { content: "👣 Шаги"; }
   tbody#days tr[data-day] > td:nth-child(4)::before { content: "🌳 Прогулка"; }
@@ -272,7 +261,7 @@ td.invalid-cell{background:#fff0ed!important;box-shadow:inset 0 0 0 2px #d96a5e}
   <div class="table-wrap">
   <table>
     <colgroup>
-      <col style="width:7%"><col style="width:12%"><col style="width:9%"><col style="width:9%"><col style="width:12%"><col style="width:8%"><col style="width:32%"><col style="width:11%">
+      <col style="width:7%"><col style="width:15%"><col style="width:9%"><col style="width:9%"><col style="width:12%"><col style="width:8%"><col style="width:29%"><col style="width:11%">
     </colgroup>
     <thead><tr>
       <th class="dayhead">День</th>
